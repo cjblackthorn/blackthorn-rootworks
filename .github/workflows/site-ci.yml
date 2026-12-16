@@ -21,3 +21,14 @@ jobs:
           persist-credentials: false
       - name: Validate page links, assets and keyboard support
         run: python3 scripts/validate_site.py
+
+      - name: Set up Node for isolated browser regression
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.65.0
+          npx playwright install chromium
+      - name: Compare CSP-safe badge styling to original inline styling
+        run: node .github/scripts/csp_style_regression.cjs .

@@ -18,8 +18,10 @@ class Page(HTMLParser):
         self.mains=[]
         self.skip_links=[]
         self.header_seen=False
+        self.inline_styles=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
+        if "style" in a: self.inline_styles.append(tag)
         if tag=="html": self.lang=a.get("lang")
         if tag=="header": self.header_seen=True
         if tag=="main": self.mains.append(a)
@@ -35,6 +37,10 @@ def main():
     page=Page()
     page.feed((ROOT/"index.html").read_text(encoding="utf-8"))
     issues=[]
+    if page.inline_styles: issues.append(f"Inline style attributes remain: {page.inline_styles}")
+    badge_classes={c for img in page.images for c in (img.get("class") or "").split()}
+    if not {"brand-badge","hero-badge"} <= badge_classes:
+        issues.append("Expected distinct brand and hero badge style classes")
     if page.lang!="en": issues.append("Document lacks lang=en")
     if len(page.mains)!=1 or page.mains[0].get("id")!="top" or page.mains[0].get("tabindex")!="-1":
         issues.append("Expected one focusable main#top")
